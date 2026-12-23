@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#040712">
-  <meta name="description" content="Interactive midnight stardust Christmas card">
-  <title>Midnight Stardust — Christmas Card</title>
+  <meta name="description" content="在心里问一个问题，向流星许个愿，它会给你一句答案。">
+  <meta property="og:title" content="向流星许个愿 · Midnight Stardust">
+  <meta property="og:description" content="在心里问一个问题，向流星许个愿，它会给你一句答案。">
+  <title>向流星许个愿 · Midnight Stardust</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap');
 
@@ -242,28 +244,71 @@
       display: flex;
       gap: 11px;
       align-items: center;
+      gap: 14px;
       padding: 0;
       border: 0;
       outline: 0;
-      color: rgba(213, 220, 232, 0.56);
+      color: rgba(250, 244, 230, 0.94);
       background: transparent;
       font: 400 7px/1 "DM Mono", monospace;
       letter-spacing: 0.19em;
+      text-align: left;
       cursor: pointer;
     }
 
     .wish-star {
+      position: relative;
       display: grid;
-      width: 32px;
-      height: 32px;
+      width: 46px;
+      height: 46px;
       place-items: center;
-      border: 1px solid rgba(230, 237, 248, 0.22);
+      border: 1px solid rgba(244, 223, 183, 0.6);
       border-radius: 50%;
       color: white;
-      font-size: 12px;
-      text-shadow: 0 0 8px white;
+      background: radial-gradient(circle, rgba(255, 236, 196, 0.22) 0%, rgba(244, 223, 183, 0.05) 62%, transparent 72%);
+      box-shadow: 0 0 18px rgba(244, 223, 183, 0.28), inset 0 0 10px rgba(255, 240, 210, 0.12);
+      font-size: 16px;
+      text-shadow: 0 0 8px white, 0 0 16px rgba(255, 232, 179, 0.9);
       transition: border-color 180ms ease, transform 350ms ease, box-shadow 350ms ease;
     }
+
+    /* ripple rings, only shown while the button is inviting a tap */
+    .wish-star::before,
+    .wish-star::after {
+      position: absolute;
+      inset: -1px;
+      border: 1px solid rgba(255, 232, 179, 0.7);
+      border-radius: 50%;
+      content: "";
+      opacity: 0;
+      pointer-events: none;
+    }
+    .wish.is-inviting .wish-star::before { animation: wish-ripple 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+    .wish.is-inviting .wish-star::after { animation: wish-ripple 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) 1.4s infinite; }
+    .wish.is-inviting { animation: wish-float 2.8s ease-in-out infinite; }
+    .wish.is-inviting .wish-star { animation: wish-glow 2.8s ease-in-out infinite; }
+
+    @keyframes wish-ripple {
+      0% { opacity: 0.85; transform: scale(1); }
+      100% { opacity: 0; transform: scale(2.1); }
+    }
+    @keyframes wish-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes wish-glow {
+      0%, 100% { box-shadow: 0 0 16px rgba(244, 223, 183, 0.26), inset 0 0 10px rgba(255, 240, 210, 0.1); }
+      50% { box-shadow: 0 0 30px 3px rgba(255, 228, 170, 0.5), inset 0 0 14px rgba(255, 240, 210, 0.24); }
+    }
+
+    .wish-text { display: flex; flex-direction: column; gap: 7px; }
+    .wish-sub {
+      color: rgba(244, 223, 183, 0.7);
+      font: 400 9px/1 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      letter-spacing: 0.2em;
+      transition: opacity 0.4s ease;
+    }
+    .wish:not(.is-inviting) .wish-sub { opacity: 0; }
 
     .wish:hover,
     .wish:focus-visible { color: rgba(250, 250, 255, 0.94); }
@@ -354,8 +399,273 @@
       .footer { right: 28px; bottom: 16px; left: 28px; font-size: 6px; }
     }
 
+    /* ---------- wish ritual: hold -> release -> answer ---------- */
+    .hush {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 62% 42%, transparent 18%, rgba(0, 0, 2, 0.42) 62%, rgba(0, 0, 2, 0.7) 100%);
+      transition: opacity 1.6s ease;
+    }
+    .card.is-holding .hush { opacity: 1; }
+
+    .poem { transition: opacity 1.2s ease; }
+    .card.is-holding .poem,
+    .card.is-answering .poem { opacity: 0.22; }
+
+    .title { transition: opacity 0.9s ease; }
+    .card.is-holding .title,
+    .card.is-answering .title { opacity: 0; }
+
+    .oracle {
+      position: absolute;
+      z-index: 5;
+      top: 65%;
+      left: 31%;
+      width: min(46vw, 560px);
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+
+    /* soft dark halo so the words stay readable over the tree */
+    .oracle::before {
+      position: absolute;
+      inset: -40% -18%;
+      z-index: -1;
+      content: "";
+      background: radial-gradient(ellipse at 50% 55%, rgba(1, 2, 6, 0.62) 0%, rgba(1, 2, 6, 0.34) 45%, transparent 72%);
+    }
+    .oracle {
+      --cjk-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif;
+      --cjk-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    .prompt-line {
+      margin: 0 0 14px;
+      color: rgba(244, 236, 218, 0.84);
+      font: 300 clamp(17px, 1.8vw, 26px)/1.6 "Cormorant Garamond", var(--cjk-serif);
+      letter-spacing: 0.14em;
+      text-shadow: 0 0 16px rgba(242, 210, 139, 0.22);
+    }
+    .prompt-hint {
+      color: rgba(206, 216, 228, 0.58);
+      font: 400 10px/1 var(--cjk-sans);
+      letter-spacing: 0.42em;
+      animation: hint-breathe 4s ease-in-out infinite;
+    }
+    @keyframes hint-breathe {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .card.is-holding .prompt { opacity: 1; transition-delay: 0.5s; }
+
+    .answer-kicker {
+      display: block;
+      margin-bottom: 14px;
+      color: rgba(244, 223, 183, 0.66);
+      font: 400 10px/1 var(--cjk-sans);
+      letter-spacing: 0.5em;
+      opacity: 0;
+      transition: opacity 1s ease 0.2s;
+    }
+    .answer-text {
+      margin: 0;
+      color: #fff1cf;
+      font: 400 clamp(22px, 2.4vw, 34px)/1.55 "Cormorant Garamond", var(--cjk-serif);
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 8px rgba(255, 240, 200, 0.35), 0 0 26px rgba(242, 210, 139, 0.3);
+    }
+    .answer-text .ach { display: inline-block; opacity: 0; white-space: pre; }
+
+    #wishLabel {
+      font: 500 14px/1 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      letter-spacing: 0.32em;
+      text-shadow: 0 0 12px rgba(255, 232, 179, 0.45);
+    }
+    .card.is-answering .answer { opacity: 1; transition: none; }
+    .answer.is-revealed .answer-kicker { opacity: 1; }
+    .answer.is-revealed .ach {
+      animation: ach-in 0.9s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+      animation-delay: calc(var(--i) * 34ms);
+    }
+    .answer.is-leaving { opacity: 0 !important; transition: opacity 1.2s ease !important; }
+    @keyframes ach-in {
+      0% { opacity: 0; transform: translateY(5px); filter: blur(5px); color: #fffaf0; }
+      40% { opacity: 1; color: #fffaf0; text-shadow: 0 0 6px rgba(255, 248, 226, 0.95), 0 0 22px rgba(242, 210, 139, 0.75); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    .wish:disabled { cursor: default; }
+    .wish.is-holding { color: rgba(244, 236, 218, 0.82); }
+    .wish.is-holding .wish-star {
+      border-color: rgba(244, 223, 183, 0.6);
+      animation: wish-breathe 3.2s ease-in-out infinite;
+    }
+    @keyframes wish-breathe {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 223, 183, 0.25); }
+      50% { transform: scale(1.12); box-shadow: 0 0 22px 4px rgba(244, 223, 183, 0.22); }
+    }
+
+    @media (max-width: 760px) and (orientation: portrait) {
+      .oracle { top: 63%; left: 50%; width: 84vw; }
+      .prompt-line { font-size: clamp(15px, 4.4vw, 20px); letter-spacing: 0.1em; }
+      .answer-text { font-size: clamp(19px, 5.8vw, 26px); letter-spacing: 0.08em; }
+      .prompt-hint,
+      .answer-kicker { font-size: 9px; }
+      #wishLabel { font-size: 13px; }
+      .wish-sub { font-size: 8.5px; letter-spacing: 0.14em; }
+      .wish-star { width: 42px; height: 42px; }
+    }
+
+    @media (max-height: 650px) and (orientation: landscape) {
+      .oracle { top: 62%; left: 36%; }
+      .prompt-line { margin-bottom: 8px; font-size: clamp(14px, 2.2vw, 20px); }
+      .answer-text { font-size: clamp(18px, 2.8vw, 26px); }
+    }
+
+    /* ---------- keep the answer as a card ---------- */
+    .keep {
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: 1px solid rgba(244, 223, 183, 0.5);
+      border-radius: 999px;
+      color: rgba(255, 241, 207, 0.95);
+      background: rgba(20, 16, 8, 0.35);
+      box-shadow: 0 0 18px rgba(244, 223, 183, 0.18);
+      font: 400 12px/1 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      letter-spacing: 0.24em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.8s ease 1.4s, transform 0.8s ease 1.4s, background 0.2s ease, border-color 0.2s ease;
+    }
+    .answer.is-revealed .keep { opacity: 1; pointer-events: auto; transform: none; }
+    .answer.is-leaving .keep { pointer-events: none; }
+    .keep:hover, .keep:focus-visible { border-color: rgba(255, 241, 207, 0.9); background: rgba(60, 46, 20, 0.45); outline: 0; }
+
+    .share {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      background: rgba(2, 3, 8, 0.78);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      touch-action: manipulation;
+      animation: share-in 0.35s ease;
+    }
+    .share[hidden] { display: none; }
+    @keyframes share-in { from { opacity: 0; } to { opacity: 1; } }
+    .share-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: min(440px, 100%);
+      max-height: 100%;
+    }
+    .share-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 0;
+    }
+    .share-img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: min(66vh, 66dvh);
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      background: #05070c;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(244, 223, 183, 0.18);
+      -webkit-touch-callout: default;
+      -webkit-user-select: auto;
+      user-select: auto;
+    }
+    .share-loading {
+      position: absolute;
+      color: rgba(244, 223, 183, 0.7);
+      font: 400 12px/1 "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.3em;
+    }
+    .share-tip,
+    .share-platforms {
+      margin: 0;
+      color: rgba(244, 236, 218, 0.78);
+      font: 400 12px/1.6 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+    .share-platforms { color: rgba(206, 216, 228, 0.5); font-size: 11px; }
+    .share-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .share-btn {
+      min-width: 96px;
+      padding: 11px 16px;
+      border: 1px solid rgba(244, 223, 183, 0.4);
+      border-radius: 999px;
+      color: rgba(255, 241, 207, 0.92);
+      background: rgba(255, 241, 207, 0.04);
+      font: 400 13px/1 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+    }
+    .share-btn.is-primary { border-color: transparent; color: #1b1406; background: linear-gradient(135deg, #fff1cf, #e8c988); font-weight: 500; }
+    .share-btn:disabled { opacity: 0.4; cursor: default; }
+    .share-btn[hidden] { display: none; }
+    .share-close {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      z-index: 1;
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(244, 223, 183, 0.35);
+      border-radius: 50%;
+      color: rgba(255, 241, 207, 0.9);
+      background: rgba(4, 6, 12, 0.8);
+      font: 300 20px/1 sans-serif;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(40px, calc(env(safe-area-inset-bottom) + 24px));
+      z-index: 30;
+      padding: 10px 18px;
+      border-radius: 999px;
+      color: #1b1406;
+      background: rgba(255, 241, 207, 0.95);
+      font: 400 13px/1 "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.1em;
+      transform: translateX(-50%);
+      pointer-events: none;
+      animation: share-in 0.25s ease;
+    }
+
+    @media (max-width: 760px) and (orientation: portrait) {
+      .keep { margin-top: 16px; font-size: 11.5px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .stanza { animation-duration: 0.01ms; }
+      .answer.is-revealed .ach { animation: none; opacity: 1; }
+      .wish.is-holding .wish-star,
+      .wish.is-inviting,
+      .wish.is-inviting .wish-star,
+      .prompt-hint { animation: none; }
+      .wish.is-inviting .wish-star::before,
+      .wish.is-inviting .wish-star::after { animation: none; }
       .title.wave .ch { animation: none; }
       .poem.wishing { animation: none; }
       .wish.is-active .wish-star { animation: none; }
@@ -399,9 +709,42 @@
 
     <h1 class="title" id="title" aria-label="Merry Christmas"><span class="title-text" aria-hidden="true">Merry Christmas</span></h1>
 
-    <button class="wish" id="wishButton" type="button" aria-label="Make a wish">
+    <div class="hush" aria-hidden="true"></div>
+
+    <div class="oracle prompt" id="prompt" lang="zh-CN" aria-hidden="true">
+      <p class="prompt-line">闭上眼睛，在心里默默问一个问题。</p>
+      <span class="prompt-hint" id="promptHint">吸气 · 呼气</span>
+    </div>
+
+    <div class="oracle answer" id="answer" lang="zh-CN" role="status" aria-live="polite">
+      <span class="answer-kicker">流星说</span>
+      <p class="answer-text" id="answerText"></p>
+      <button class="keep" id="keepButton" type="button" tabindex="-1">✦ 收下这张答案卡</button>
+    </div>
+
+    <div class="share" id="share" hidden role="dialog" aria-modal="true" aria-label="答案卡片" lang="zh-CN">
+      <div class="share-panel">
+        <button class="share-close" id="shareClose" type="button" aria-label="关闭">×</button>
+        <div class="share-stage">
+          <img class="share-img" id="shareImg" alt="你的答案卡片">
+          <span class="share-loading" id="shareLoading">正在制作卡片…</span>
+        </div>
+        <p class="share-tip" id="shareTip">长按图片，可以保存或直接发给朋友</p>
+        <div class="share-actions">
+          <button class="share-btn is-primary" id="shareSave" type="button">保存图片</button>
+          <button class="share-btn" id="shareSend" type="button">分享给朋友</button>
+          <button class="share-btn" id="shareCopy" type="button">复制链接</button>
+        </div>
+        <p class="share-platforms" id="sharePlatforms">微信 · 朋友圈 · 小红书 · 抖音<br>保存图片后，在 App 里发布</p>
+      </div>
+    </div>
+
+    <button class="wish" id="wishButton" type="button" lang="zh-CN">
       <span class="wish-star" aria-hidden="true">✦</span>
-      <span>MAKE A WISH</span>
+      <span class="wish-text">
+        <span id="wishLabel">许个愿</span>
+        <small class="wish-sub" id="wishSub">问一个问题，流星会回答你</small>
+      </span>
     </button>
 
     <footer class="footer">
@@ -416,8 +759,7 @@
 
       /* ---------- Adjustable parameters ---------- */
       const CONFIG = {
-        palette: "champagne", // champagne | burgundy_gold | pine_frost
-        treeSlimness: 0.34,
+        treeSlimness: 0.34, // overridden by the random tree shape below
         grainOpacity: 0.1,
         electronGridOpacity: 0.025,
         bloomBoost: 1,
@@ -450,25 +792,264 @@
       const wishButton = document.getElementById("wishButton");
       const status = document.getElementById("status");
       const titleEl = document.getElementById("title");
+      const wishLabel = document.getElementById("wishLabel");
+      const promptHint = document.getElementById("promptHint");
+      const answerEl = document.getElementById("answer");
+      const answerText = document.getElementById("answerText");
+      const keepButton = document.getElementById("keepButton");
+      const shareEl = document.getElementById("share");
+      const shareImg = document.getElementById("shareImg");
+      const shareLoading = document.getElementById("shareLoading");
+      const shareTip = document.getElementById("shareTip");
+      const shareSave = document.getElementById("shareSave");
+      const shareSend = document.getElementById("shareSend");
+      const shareCopy = document.getElementById("shareCopy");
+      const shareClose = document.getElementById("shareClose");
+
+      /* ---------- answers the falling star can give ---------- */
+      const ANSWERS = [
+        "会的，而且比你想的更快。",
+        "会的，但要再等它熟一点。",
+        "还不是时候，更好的光在后面。",
+        "等雪化了，再问一次。",
+        "它已经在来的路上了。",
+        "放手，看它会不会回来。",
+        "慢一点，也是一条路。",
+        "答案就在下一小步里。",
+        "说出口吧。",
+        "也有人在为你许同样的愿。",
+        "别等准备好，先开始。",
+        "再坚持一下。",
+        "轻轻地说：是的。",
+        "换一条路，答案是肯定的。",
+        "先睡个好觉，再做决定。",
+        "其实你早就知道了。",
+        "往更暖的地方走。",
+        "值得等。",
+        "选那扇需要勇气的门。",
+        "答案离家很近。",
+        "让它给你一个惊喜。",
+        "会的，只要你一直温柔。",
+        "再给它一个冬天。",
+        "给奇迹留一点位置。",
+        "慢慢来，但要出发。",
+        "星星说：当然。",
+        "找个人帮你一起扛。",
+        "它比最远的星星近得多。",
+        "现在不行，有更好的在后面。",
+        "今晚把它写下来。",
+        "每一颗流星，都会落在某个地方。",
+        "听听心里那个安静的声音。",
+        "就是今年。",
+        "对自己的心耐心一点。",
+        "会的，在它自己的时间里。",
+        "让旧的一年带走犹豫。",
+        "先点亮一支蜡烛，再点下一支。",
+        "你一直看着的那扇门，会开的。",
+        "用整颗心去求。",
+        "它已经在发生了。",
+        "别纠结怎么做，记住为什么。",
+        "答案会和早晨一起来。",
+        "愿望不变，换一条路。",
+        "会的，而且会像回到家一样。",
+        "可以梦得再大一点。",
+        "这件事，你不是一个人。",
+        "跨年夜再许一次。",
+        "顺其自然，它会来。",
+        // --- yes, gently ---
+        "是的，别再怀疑了。",
+        "会实现的，记得到时候笑一下。",
+        "会的，就在你快要忘记的时候。",
+        "会的，而且会有人陪你庆祝。",
+        "这一次，运气站在你这边。",
+        "会成的，你只差一点点勇气。",
+        "答案是肯定的，去吧。",
+        "比你想象的顺利。",
+        "会的，像春天一样准时。",
+        "星星已经替你点头了。",
+        "是的，而且不止一次。",
+        "会有好消息，留意明天。",
+        "它在等你，就像你在等它。",
+        "会的，你值得这份好运。",
+        "门已经开了一条缝。",
+        "会的，只要你别先放手。",
+        "放心，它会稳稳落地。",
+        "是的，就在不远的转角。",
+        "这个愿望，宇宙听见了。",
+        "会的，而且结局很温柔。",
+        // --- not yet / wait ---
+        "再等等，时机还差一点。",
+        "先别急，让它慢慢长。",
+        "现在答案是“还没”，不是“不会”。",
+        "等你更喜欢自己的时候。",
+        "给它三个月。",
+        "雪落完之前，会有消息。",
+        "种子还在土里，它在长。",
+        "先把今天过好，明天会回答你。",
+        "过完这个冬天再看。",
+        "它要绕一点远路才到。",
+        "不是不来，是在挑最好的时候。",
+        "下一个满月，再问一次。",
+        "慢的事，往往是好事。",
+        "让时间替你回答。",
+        "先等风停。",
+        // --- try another way ---
+        "换个问法，答案就变了。",
+        "先问问自己真正想要什么。",
+        "答案不在远方，在你身边。",
+        "你要的也许是另一样东西。",
+        "试试没走过的那条路。",
+        "向左一点，再向前。",
+        "别只盯着结果，看看路上。",
+        "从最小的那一步开始。",
+        "先放下，再拿起来。",
+        "把它拆成三件小事。",
+        "去问那个你最信任的人。",
+        "把计划写下来，它会变清楚。",
+        "不必一次做完。",
+        "先照顾好自己，再照顾愿望。",
+        "少一点担心，多一点行动。",
+        "别比较，走你自己的节奏。",
+        "答案藏在你常去的地方。",
+        "听身体的，它比脑子诚实。",
+        "关掉手机，安静想一晚。",
+        "明早醒来的第一个念头，就是答案。",
+        // --- courage ---
+        "勇敢一次，就这一次。",
+        "说出来，比憋着轻松。",
+        "主动一点，没什么好怕的。",
+        "去见那个人吧。",
+        "发出那条消息。",
+        "现在就是最好的时候。",
+        "别回头，往前走。",
+        "你比自己以为的更厉害。",
+        "失败也没关系，你会更懂。",
+        "跳吧，会有东西接住你。",
+        "去试，最坏也不过是重来。",
+        "把“如果”换成“这次”。",
+        "别怕慢，就怕停。",
+        "你已经准备得够好了。",
+        "相信直觉，它很少骗你。",
+        "放胆去要。",
+        // --- let go ---
+        "放下它，会有更好的来。",
+        "不是所有愿望都要抓紧。",
+        "让它走，你会更轻。",
+        "有些答案，是不再追问。",
+        "原谅自己，愿望就近了。",
+        "错过的，会以别的样子回来。",
+        "别和过去较劲了。",
+        "放过自己，也是一种实现。",
+        "它不属于你，但更好的属于你。",
+        "顺流而下，别逆着游。",
+        // --- warmth ---
+        "有人正在想你。",
+        "你被爱着，比你知道的多。",
+        "今晚好好睡一觉，就够了。",
+        "抱抱身边的人。",
+        "回家吃顿饭吧。",
+        "给自己买一束花。",
+        "你已经做得很好了。",
+        "累了就歇一歇，愿望不会跑。",
+        "温柔的人，运气不会差。",
+        "你的善良，会被回报。",
+        "这一年辛苦了。",
+        "你本身，就是别人的愿望。",
+        "有光的地方，就有你。",
+        "别忘了，你也是一颗星星。",
+        "世界很大，总有人懂你。",
+        "下一场雪，会落在好消息上。",
+        "愿望会实现，你也会更好。",
+        "去看一次日出。",
+        "热一杯牛奶，答案会变甜。",
+        "把这句话截图，明年再看。",
+        // --- playful ---
+        "星星说：问得好，下一题。",
+        "流星忙着许愿，晚点回你。",
+        "答案是：多吃点好的。",
+        "先许一个更大的。",
+        "会的，但你要先请自己喝杯奶茶。",
+        "星星眨了眨眼，你懂的。",
+        "这事，圣诞老人记下了。",
+        "宇宙已读，正在输入中。",
+        "会的，而且你会假装很淡定。",
+        "答案太亮了，闭上眼再看。",
+        "问三次，星星都说“好”。",
+        "你心里已经偷偷笑了。",
+        "流星说：冲。",
+        "去吧，再犹豫茶就凉了。",
+        "可以，但要早点睡。",
+        "星星投了赞成票。",
+        "麋鹿说它也想知道。",
+        "这个愿望，自带好运buff。",
+        "明年的你，会感谢今晚的你。",
+        "愿望已签收。"
+      ];
+      const LABELS = {
+        make: "许个愿",
+        holding: "正在聆听",
+        release: "放飞愿望",
+        falling: "流星正在落下",
+        again: "再许一个愿",
+        hintBreathe: "吸气 · 呼气",
+        hintReady: "准备好了，就放它飞走吧"
+      };
+      let answerBag = [];
+      function nextAnswer() {
+        if (!answerBag.length) {
+          answerBag = ANSWERS.slice();
+          for (let i = answerBag.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [answerBag[i], answerBag[j]] = [answerBag[j], answerBag[i]];
+          }
+        }
+        return answerBag.pop();
+      }
+
+      const HOLD_MIN_MS = 3000;      // the wish needs at least this long before it can be released
+      const ANSWER_STAY_MS = 30000;  // how long the answer (and its card button) stays after it is written
+      const ritual = {
+        phase: "idle",               // idle | holding | answering
+        holdStarted: 0,
+        canRelease: false,
+        answerShownAt: 0,
+        timers: [],
+        charge: 0,
+        messenger: null
+      };
+      function later(fn, ms) { ritual.timers.push(setTimeout(fn, ms)); }
+      function clearTimers() { ritual.timers.forEach(clearTimeout); ritual.timers.length = 0; }
       card.style.setProperty("--grain-opacity", CONFIG.grainOpacity);
       card.style.setProperty("--electron-grid-opacity", CONFIG.electronGridOpacity);
       const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const TAU = Math.PI * 2;
-      // 0 warm white | 1 #FFE8B3 | 2 #F2D28B | 3 #E8C988 | 4 accent | 5 rose gold | 6 jade | 7 soft violet
-      const PALETTE_PROFILES = {
-        champagne: {
-          colors: [[255, 250, 238], [255, 232, 179], [242, 210, 139], [232, 201, 136], [159, 226, 255], [233, 160, 140], [127, 214, 200], [185, 162, 240]]
-        },
-        burgundy_gold: {
-          colors: [[255, 250, 238], [255, 232, 179], [242, 210, 139], [232, 201, 136], [143, 45, 58], [233, 160, 140], [127, 214, 200], [185, 162, 240]]
-        },
-        pine_frost: {
-          colors: [[255, 250, 238], [255, 232, 179], [242, 210, 139], [232, 201, 136], [126, 184, 166], [233, 160, 140], [127, 214, 200], [185, 162, 240]]
-        }
+      // 0 core white | 1-3 main body tones | 4 accent | 5-7 secondary accents
+      // every visit grows a different tree: colour theme + ribbon shape are drawn at random
+      const TREE_THEMES = {
+        champagne: { name: "香槟金", colors: [[255, 250, 238], [255, 232, 179], [242, 210, 139], [232, 201, 136], [159, 226, 255], [233, 160, 140], [127, 214, 200], [185, 162, 240]] },
+        frost:     { name: "冰川银", colors: [[244, 250, 255], [208, 232, 255], [166, 206, 246], [190, 206, 232], [255, 232, 179], [176, 160, 240], [140, 222, 230], [228, 240, 255]] },
+        rose:      { name: "玫瑰粉", colors: [[255, 246, 248], [255, 212, 224], [244, 172, 196], [236, 190, 206], [255, 232, 179], [200, 160, 240], [160, 220, 230], [255, 186, 160]] },
+        aurora:    { name: "极光绿", colors: [[242, 255, 250], [184, 244, 218], [120, 220, 192], [150, 206, 228], [196, 168, 250], [255, 226, 170], [110, 200, 240], [230, 255, 240]] },
+        ember:     { name: "暖炉红", colors: [[255, 246, 236], [255, 214, 170], [240, 160, 120], [214, 112, 108], [255, 236, 190], [232, 136, 150], [250, 196, 120], [190, 150, 230]] },
+        violet:    { name: "星河紫", colors: [[250, 246, 255], [218, 200, 255], [186, 164, 244], [166, 184, 250], [255, 222, 176], [240, 176, 220], [140, 210, 240], [230, 214, 255]] }
       };
-      const ACTIVE_PALETTE = PALETTE_PROFILES[CONFIG.palette] || PALETTE_PROFILES.champagne;
-      const PALETTE = ACTIVE_PALETTE.colors;
-      const ARM_ACCENT = [4, 5, 6, 7, 5, 4]; // each ribbon carries its own accent hue
+      const THEME_SHAPES = [
+        { name: "螺旋", ribbonCount: 6, ribbonTurns: 1.08, treeSlimness: 0.34 },
+        { name: "修长", ribbonCount: 5, ribbonTurns: 1.32, treeSlimness: 0.29 },
+        { name: "丰盈", ribbonCount: 7, ribbonTurns: 0.9, treeSlimness: 0.38 },
+        { name: "流光", ribbonCount: 4, ribbonTurns: 1.5, treeSlimness: 0.32 }
+      ];
+      const query = new URLSearchParams(location.search);
+      const pick = list => list[Math.floor(Math.random() * list.length)];
+      const themeKey = TREE_THEMES[query.get("theme")] ? query.get("theme") : pick(Object.keys(TREE_THEMES));
+      const shape = THEME_SHAPES[Number(query.get("shape"))] || pick(THEME_SHAPES);
+      const TREE_THEME = TREE_THEMES[themeKey];
+      CONFIG.ribbonCount = shape.ribbonCount;
+      CONFIG.ribbonTurns = shape.ribbonTurns;
+      CONFIG.treeSlimness = shape.treeSlimness;
+      const TREE_SEED = query.has("seed") ? Number(query.get("seed")) || 241225 : 1 + Math.floor(Math.random() * 2147483000);
+      const PALETTE = TREE_THEME.colors;
+      const ARM_ACCENT = [4, 5, 6, 7, 5, 4, 6, 7]; // each ribbon carries its own accent hue (up to 8 ribbons)
       const PALETTE_CSS = PALETTE.map(color => `rgb(${color[0]},${color[1]},${color[2]})`);
 
       function createGlowSprite(color) {
@@ -744,7 +1325,7 @@
       function fract(value) { return value - Math.floor(value); }
 
       function buildScene() {
-        seed = 241225;
+        seed = TREE_SEED;
         scene.tree = null;
         scene.groundDust.length = 0;
         scene.groundRadial.length = 0;
@@ -1629,6 +2210,8 @@
 
       function drawAmbientMeteors(time, wish) {
         if (reduceMotion) return;
+        // the sky stays still while a wish is being held
+        if (ritual.phase === "holding") scene.nextAmbientAt = Math.max(scene.nextAmbientAt, time + 1200);
         if (time >= scene.nextAmbientAt) {
           if (scene.ambientMeteors.length < 9) {
             spawnAmbientMeteor(time, 0);
@@ -1846,38 +2429,58 @@
 
       function triggerWish() {
         const now = performance.now();
-        if (now - scene.lastWish < CONFIG.wishCooldown) return;
+        if (now - scene.lastWish < CONFIG.wishCooldown) return null;
         scene.lastWish = now;
         scene.wishStarted = now;
         scene.mode = "wishing";
         scene.rotationBoost = 1;
         scene.targetHouseLight = 0.92;
 
-        // main meteor is aimed through the tree-top star
+        // The wish meteor runs down-left at 32 degrees, passing outside the tree's upper-left edge.
+        // The cone's edge is far steeper than 32 degrees, so a line through a point left of the
+        // apex can never enter the tree; it only crosses open sky.
         const top = projectTree(0, 0, 0);
-        const span = Math.max(scene.width, scene.height * 0.9);
-        const norm = Math.hypot(0.88, 0.47);
-        const ux = -0.88 / norm;
-        const uy = 0.47 / norm;
-        const before = span * 0.46;
-        const after = span * 0.38;
+        const W = scene.width;
+        const H = scene.height;
+        const angle = 32 * Math.PI / 180;
+        const ux = -Math.cos(angle);
+        const uy = Math.sin(angle);
+        const starSize = clamp(scene.treeHeight * 0.05, 19, 36);
+        const clearance = starSize * 3.1 / uy;              // keeps the path clear of the star's rays
+        const qx = top.x - clearance;
+        const qy = top.y;
+        // enter from just beyond the top or right edge, whichever comes first
+        const tStart = Math.max((-40 - qy) / uy, (qx - W - 40) / -ux);
+        const endX = scene.landscape ? W * 0.4 : W * 0.12;
+        let tEnd = (qx - endX) / -ux;
+        tEnd = Math.max(tEnd, tStart + Math.min(W, H) * 0.55);
+        const startX = qx + ux * tStart;
+        const startY = qy + uy * tStart;
+        const mainEndX = qx + ux * tEnd;
+        const mainEndY = qy + uy * tEnd;
         const mainDuration = reduceMotion ? 900 : 1650;
         const mainDelay = 140;
-        const hitDelay = mainDelay + mainDuration * invertMeteorEase(before / (before + after));
-        const perpX = -uy * 15;
+        // the top star flashes as the meteor passes closest to it
+        const tClose = (top.x - qx) * ux + (top.y - qy) * uy;
+        const closeFrac = clamp((tClose - tStart) / (tEnd - tStart), 0.05, 0.9);
+        const hitDelay = mainDelay + mainDuration * invertMeteorEase(closeFrac);
+        const perpX = uy * -15;                            // companion trail sits on the sky side, away from the tree
         const perpY = ux * 15;
+        const farX = uy * -90;
+        const farY = ux * 90;
 
         scene.starBurstAt = now + hitDelay - 30;     // tree-top flash
         scene.groundPulseAt = now + hitDelay + 380;  // ground dust wave follows
         const titleDelay = Math.round(hitDelay - 30 + 150); // title sweep trails the flash by ~150ms
 
         scene.meteors = [
-          { startX: top.x - ux * before, startY: top.y - uy * before, endX: top.x + ux * after, endY: top.y + uy * after,
+          { startX, startY, endX: mainEndX, endY: mainEndY,
             delay: mainDelay, duration: mainDuration, linger: 720, tail: 0.2, thick: 30, strength: 1, phase: random() * TAU, startedAt: now },
-          { startX: top.x - ux * before + perpX, startY: top.y - uy * before + perpY, endX: top.x + ux * after + perpX, endY: top.y + uy * after + perpY,
+          { startX: startX + perpX, startY: startY + perpY, endX: mainEndX + perpX, endY: mainEndY + perpY,
             delay: mainDelay + 75, duration: mainDuration * 0.94, linger: 560, tail: 0.12, thick: 13, strength: 0.58, phase: random() * TAU, startedAt: now },
-          { startX: scene.width * 0.98, startY: scene.height * 0.2, endX: scene.width * 0.5, endY: scene.height * 0.46,
-            delay: 1100, duration: reduceMotion ? 600 : 1250, linger: 640, tail: 0.15, thick: 22, strength: 0.8, phase: random() * TAU, startedAt: now }
+          // a fainter companion further out in the open sky, parallel to the main one
+          { startX: startX + farX, startY: startY + farY, endX: mainEndX + farX + ux * -60, endY: mainEndY + farY + uy * -60,
+            delay: 1100, duration: reduceMotion ? 600 : 1250, linger: 640, tail: 0.13, thick: 18, strength: 0.6, phase: random() * TAU, startedAt: now }
         ];
 
         titleEl.style.setProperty("--wave-delay", `${titleDelay}ms`);
@@ -1899,9 +2502,546 @@
             scene.targetHouseLight = 0.46;
             scene.meteors.length = 0;
             poem.classList.remove("wishing");
-            status.textContent = "STARLIGHT IDLE";
+            if (ritual.phase === "idle") status.textContent = "STARLIGHT IDLE";
           }
         }, CONFIG.wishDuration);
+        return { endX: mainEndX, endY: mainEndY, endAt: mainDelay + mainDuration };
+      }
+
+      /* ---------- wish ritual ---------- */
+      function setWishButton(label, { disabled = false, holding = false } = {}) {
+        wishLabel.textContent = label;
+        wishButton.disabled = disabled;
+        wishButton.classList.toggle("is-holding", holding);
+      }
+
+      function startHolding() {
+        clearTimers();
+        hideAnswer(true);
+        ritual.phase = "holding";
+        ritual.holdStarted = performance.now();
+        ritual.canRelease = false;
+        card.classList.remove("is-answering");
+        card.classList.add("is-holding");
+        promptHint.textContent = LABELS.hintBreathe;
+        setWishButton(LABELS.holding, { disabled: true, holding: true });
+        status.textContent = "THE SKY IS LISTENING";
+        later(() => {
+          ritual.canRelease = true;
+          promptHint.textContent = LABELS.hintReady;
+          setWishButton(LABELS.release, { holding: true });
+          wishButton.focus({ preventScroll: true });
+        }, reduceMotion ? 800 : HOLD_MIN_MS);
+      }
+
+      function cancelHolding() {
+        if (ritual.phase !== "holding") return;
+        clearTimers();
+        ritual.phase = "idle";
+        card.classList.remove("is-holding");
+        setWishButton(LABELS.make);
+        status.textContent = "STARLIGHT IDLE";
+      }
+
+      function releaseWish() {
+        scene.lastWish = -Infinity;            // the ritual itself is the cooldown
+        const meteor = triggerWish();
+        if (!meteor) return;
+        clearTimers();
+        ritual.phase = "answering";
+        card.classList.remove("is-holding");
+        card.classList.add("is-answering");
+        setWishButton(LABELS.falling, { disabled: true });
+
+        // write the answer now (invisible) so the spark knows where to land; Chinese reveals per character
+        ritual.answer = nextAnswer();
+        ritual.card = null;
+        answerText.replaceChildren(...Array.from(ritual.answer, (char, i) => {
+          const ch = document.createElement("span");
+          ch.className = "ach";
+          ch.textContent = char;
+          ch.style.setProperty("--i", i * 2);
+          return ch;
+        }));
+        answerEl.classList.remove("is-revealed", "is-leaving");
+        const bounds = canvas.getBoundingClientRect();
+        const target = answerText.getBoundingClientRect();
+        const flight = reduceMotion ? 400 : 1100;
+        const now = performance.now();
+        ritual.messenger = {
+          fromX: meteor.endX, fromY: meteor.endY,
+          toX: target.left - bounds.left + target.width / 2, toY: target.top - bounds.top + target.height * 0.5,
+          start: now + meteor.endAt - 120, duration: flight
+        };
+        const landAt = meteor.endAt - 120 + flight;
+        later(() => {
+          scene.groundPulseAt = performance.now();
+          answerEl.classList.add("is-revealed");
+          ritual.answerShownAt = performance.now();
+          status.textContent = "THE STARS HAVE ANSWERED";
+          setWishButton(LABELS.again);
+          keepButton.tabIndex = 0;
+          loadQr();
+        }, landAt);
+        later(() => hideAnswer(false), landAt + ANSWER_STAY_MS);
+      }
+
+      function hideAnswer(instant) {
+        ritual.messenger = null;
+        keepButton.tabIndex = -1;
+        if (instant) {
+          answerEl.classList.remove("is-revealed", "is-leaving");
+          card.classList.remove("is-answering");
+          return;
+        }
+        answerEl.classList.add("is-leaving");
+        later(() => {
+          answerEl.classList.remove("is-revealed", "is-leaving");
+          card.classList.remove("is-answering");
+          if (ritual.phase === "answering") {
+            ritual.phase = "idle";
+            setWishButton(LABELS.make);
+            status.textContent = "STARLIGHT IDLE";
+          }
+        }, 1200);
+      }
+
+      function onWishPress() {
+        if (ritual.phase === "idle") startHolding();
+        else if (ritual.phase === "holding" && ritual.canRelease) releaseWish();
+        else if (ritual.phase === "answering" && ritual.answerShownAt && performance.now() - ritual.answerShownAt > 1500) {
+          ritual.answerShownAt = 0;
+          startHolding();
+        }
+      }
+
+      /* ---------- answer card: render, save, share ---------- */
+      const SHARE_URL = /^https?:$/.test(location.protocol)
+        ? location.origin + location.pathname
+        : "https://lumiwu.github.io/Star-Christmas-Tree/";
+      const SHARE_HOST = SHARE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      // in-app browsers (WeChat, QQ, Weibo, Xiaohongshu, Douyin...) block downloads; long-press the image instead
+      const IN_APP = /MicroMessenger|QQ\/|Weibo|xhsdiscover|aweme|Douyin|BytedanceWebview|DingTalk/i.test(navigator.userAgent);
+      const IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+      const QR_SOURCES = [
+        "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",
+        "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"
+      ];
+      const QR_SRI = "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k";
+      let qrPromise = null;
+
+      function loadScript(src) {
+        return new Promise(resolve => {
+          const tag = document.createElement("script");
+          tag.src = src;
+          tag.integrity = QR_SRI;
+          tag.crossOrigin = "anonymous";
+          tag.onload = () => resolve(typeof window.qrcode === "function");
+          tag.onerror = () => { tag.remove(); resolve(false); };
+          document.head.appendChild(tag);
+        });
+      }
+
+      // the QR code is a nice-to-have: if the CDN is unreachable the card just shows the link as text
+      function loadQr() {
+        if (typeof window.qrcode === "function") return Promise.resolve(window.qrcode);
+        if (!qrPromise) {
+          const attempt = (async () => {
+            for (const src of QR_SOURCES) if (await loadScript(src)) return window.qrcode;
+            return null;
+          })();
+          const timeout = new Promise(resolve => setTimeout(() => resolve(null), 4000));
+          qrPromise = Promise.race([attempt, timeout]).then(result => {
+            if (!result) qrPromise = null; // allow a retry next time
+            return result || (typeof window.qrcode === "function" ? window.qrcode : null);
+          });
+        }
+        return qrPromise;
+      }
+
+      function toast(message) {
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = message;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      function dateStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      // text with manual letter spacing (canvas letterSpacing is not available everywhere)
+      function spacedText(c, text, x, y, spacing, align = "left") {
+        const chars = Array.from(text);
+        const width = chars.reduce((sum, ch) => sum + c.measureText(ch).width, 0) + spacing * (chars.length - 1);
+        let cursor = align === "center" ? x - width / 2 : align === "right" ? x - width : x;
+        const saved = c.textAlign;
+        c.textAlign = "left";
+        for (const ch of chars) {
+          c.fillText(ch, cursor, y);
+          cursor += c.measureText(ch).width + spacing;
+        }
+        c.textAlign = saved;
+        return width;
+      }
+
+      // wrap CJK text by character; closing punctuation never starts a line
+      function wrapText(c, text, maxWidth, spacing = 0) {
+        const lines = [];
+        let line = "";
+        for (const ch of Array.from(text)) {
+          const next = line + ch;
+          const width = c.measureText(next).width + spacing * (Array.from(next).length - 1);
+          if (width > maxWidth && line && !/[，。！？、；：”’）》…]/.test(ch)) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = next;
+          }
+        }
+        if (line) lines.push(line);
+        if (lines.length !== 2) return lines;
+        // balance two lines: break after a comma near the middle, otherwise at the middle
+        const chars = Array.from(text);
+        const half = chars.length / 2;
+        let cut = -1;
+        chars.forEach((ch, i) => {
+          if (/[，、；：]/.test(ch) && i + 1 >= chars.length * 0.3 && i + 1 <= chars.length * 0.75 &&
+              (cut < 0 || Math.abs(i + 1 - half) < Math.abs(cut - half))) cut = i + 1;
+        });
+        if (cut < 0) {
+          cut = Math.ceil(half);
+          while (cut < chars.length && /[，。！？、；：”’）》…]/.test(chars[cut])) cut += 1;
+        }
+        const first = chars.slice(0, cut).join("");
+        const width = c.measureText(first).width + spacing * (cut - 1);
+        return width <= maxWidth && cut < chars.length ? [first, chars.slice(cut).join("")] : lines;
+      }
+
+      // copy the live scene around the tree into the card's top area; clipped edges fade into the night
+      function drawSceneCrop(c, W, H) {
+        const top = projectTree(0, 0, 0);
+        const base = projectTree(0, 1, 0);
+        const span = Math.max(60, base.y - top.y);
+        const srcH = span / 0.52;                           // tree fills ~52% of the card height
+        const srcW = srcH * (W / H);
+        const srcX = (top.x + base.x) / 2 - srcW / 2;
+        const srcY = top.y - srcH * 0.1;
+        const k = W / srcW;                                 // card px per CSS px
+        const ix0 = Math.max(0, srcX);
+        const iy0 = Math.max(0, srcY);
+        const ix1 = Math.min(scene.width, srcX + srcW);
+        const iy1 = Math.min(scene.height, srcY + srcH);
+        if (ix1 <= ix0 || iy1 <= iy0) return;
+        const ratio = canvas.width / scene.width;           // canvas px per CSS px
+        const dx = (ix0 - srcX) * k;
+        const dy = (iy0 - srcY) * k;
+        const dw = (ix1 - ix0) * k;
+        const dh = (iy1 - iy0) * k;
+        c.filter = "brightness(1.3) saturate(1.15)"; // ignored where unsupported
+        c.drawImage(canvas, ix0 * ratio, iy0 * ratio, (ix1 - ix0) * ratio, (iy1 - iy0) * ratio, dx, dy, dw, dh);
+        c.filter = "none";
+        const fade = 120;
+        const night = "rgba(2,3,7,1)";
+        const clear = "rgba(2,3,7,0)";
+        const edge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+          const g = c.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, night);
+          g.addColorStop(1, clear);
+          c.fillStyle = g;
+          c.fillRect(rx, ry, rw, rh);
+        };
+        if (dx > 1) edge(dx, 0, dx + fade, 0, dx - 1, dy, fade + 1, dh);
+        if (dx + dw < W - 1) edge(dx + dw, 0, dx + dw - fade, 0, dx + dw - fade, dy, fade + 1, dh);
+        if (dy > 1) edge(0, dy, 0, dy + fade, dx, dy - 1, dw, fade + 1);
+        if (dy + dh < H - 1) edge(0, dy + dh, 0, dy + dh - fade * 1.6, dx, dy + dh - fade * 1.6, dw, fade * 1.6 + 1);
+      }
+
+      async function renderCard(answer) {
+        const W = 1080;
+        const H = 1440;
+        const out = document.createElement("canvas");
+        out.width = W;
+        out.height = H;
+        const c = out.getContext("2d");
+        const serif = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif';
+        const sans = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+        const mono = '"DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+        const gold = "#fff1cf";
+        const accent = PALETTE[1];
+
+        c.fillStyle = "#020307";
+        c.fillRect(0, 0, W, H);
+        drawSceneCrop(c, W, H);
+
+        // readability veils: light at the top for the header, deep at the bottom for the answer
+        let veil = c.createLinearGradient(0, 0, 0, H * 0.2);
+        veil.addColorStop(0, "rgba(2,3,7,0.6)");
+        veil.addColorStop(1, "rgba(2,3,7,0)");
+        c.fillStyle = veil;
+        c.fillRect(0, 0, W, H * 0.2);
+        veil = c.createLinearGradient(0, H * 0.54, 0, H);
+        veil.addColorStop(0, "rgba(2,3,7,0)");
+        veil.addColorStop(0.3, "rgba(2,3,7,0.7)");
+        veil.addColorStop(0.55, "rgba(2,3,7,0.92)");
+        veil.addColorStop(1, "rgba(2,3,7,0.97)");
+        c.fillStyle = veil;
+        c.fillRect(0, H * 0.54, W, H * 0.46);
+
+        // thin frame, like the page; everything below stays at least 46px inside it
+        const FRAME = 30;
+        const MARGIN = 78;                                  // left/right content edge
+        const INNER_BOTTOM = H - FRAME;                     // 1410
+        c.strokeStyle = "rgba(244,223,183,0.16)";
+        c.lineWidth = 2;
+        c.strokeRect(FRAME, FRAME, W - FRAME * 2, H - FRAME * 2);
+
+        // header: greeting on the left, date (with holiday name) on the right
+        c.textBaseline = "alphabetic";
+        c.save();
+        c.translate(MARGIN + 6, 84);
+        c.rotate(Math.PI / 4);
+        c.strokeStyle = "rgba(244,223,183,0.9)";
+        c.lineWidth = 2;
+        c.strokeRect(-6, -6, 12, 12);
+        c.restore();
+        c.fillStyle = "rgba(255,241,207,0.9)";
+        c.font = `400 26px ${sans}`;
+        spacedText(c, "圣诞快乐 · 向流星许个愿吧", MARGIN + 30, 94, 3);
+        const today = new Date();
+        const holiday = today.getMonth() === 11 && today.getDate() === 24 ? " · 平安夜"
+          : today.getMonth() === 11 && today.getDate() === 25 ? " · 圣诞节" : "";
+        c.fillStyle = "rgba(206,216,228,0.6)";
+        c.font = `400 22px ${mono}`;
+        spacedText(c, dateStamp(), W - MARGIN, 92, 3, "right");
+        if (holiday) {
+          c.font = `400 22px ${sans}`;
+          // holiday name sits under the date so the header line stays short
+          spacedText(c, holiday.replace(" · ", ""), W - MARGIN, 126, 3, "right");
+        }
+
+        // footer geometry first: QR sits inside the frame, the answer block is laid out above it
+        const QR_SIZE = 168;
+        const qrX = W - MARGIN - QR_SIZE;
+        const qrY = INNER_BOTTOM - 46 - QR_SIZE;            // 46px clear of the frame
+        const dividerY = qrY - 34;
+
+        // answer block, laid out from the bottom up so it never collides with the footer
+        let size = 66;
+        let lines;
+        for (;;) {
+          c.font = `400 ${size}px ${serif}`;
+          lines = wrapText(c, answer, 820, size * 0.08);
+          if (lines.length <= 2 || size <= 46) break;
+          size -= 4;
+        }
+        const lineH = size * 1.5;
+        const kickerH = 26;
+        const themeH = 24;
+        const blockH = kickerH + 40 + lines.length * lineH + 30 + themeH;
+        const blockBottom = dividerY - 44;
+        let y = blockBottom - blockH;
+
+        c.textAlign = "center";
+        c.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},0.82)`;
+        c.font = `400 26px ${sans}`;
+        const kw = spacedText(c, "流 星 说", W / 2, y + kickerH, 6, "center");
+        c.fillRect(W / 2 - kw / 2 - 78, y + kickerH - 9, 50, 1.5);
+        c.fillRect(W / 2 + kw / 2 + 28, y + kickerH - 9, 50, 1.5);
+        y += kickerH + 40;
+
+        c.font = `400 ${size}px ${serif}`;
+        c.fillStyle = gold;
+        c.shadowColor = "rgba(242,210,139,0.55)";
+        c.shadowBlur = 26;
+        for (const line of lines) {
+          y += lineH;
+          spacedText(c, line, W / 2, y - lineH * 0.28, size * 0.08, "center");
+        }
+        c.shadowBlur = 0;
+        y += 30;
+
+        c.fillStyle = "rgba(206,216,228,0.58)";
+        c.font = `400 22px ${sans}`;
+        spacedText(c, `今晚为你亮起的，是一棵${TREE_THEME.name}的树。`, W / 2, y + themeH - 4, 3, "center");
+
+        // footer: invitation + link on the left, QR on the right, both centred on the QR's middle
+        c.fillStyle = "rgba(244,223,183,0.2)";
+        c.fillRect(MARGIN, dividerY, W - MARGIN * 2, 1.5);
+        const qr = await loadQr();
+        const footerMid = qrY + QR_SIZE / 2;
+        c.textAlign = "left";
+        c.fillStyle = "rgba(255,241,207,0.92)";
+        c.font = `400 32px ${sans}`;
+        spacedText(c, qr ? "扫码，让流星也回答你" : "打开链接，让流星也回答你", MARGIN, footerMid - 8, 3);
+        c.fillStyle = "rgba(206,216,228,0.55)";
+        c.font = `400 20px ${mono}`;
+        spacedText(c, SHARE_HOST, MARGIN, footerMid + 34, 1);
+        if (qr) {
+          try {
+            const code = qr(0, "M");
+            code.addData(SHARE_URL);
+            code.make();
+            const n = code.getModuleCount();
+            const pad = 12;
+            c.fillStyle = "#fff8ea";
+            c.beginPath();
+            if (c.roundRect) c.roundRect(qrX, qrY, QR_SIZE, QR_SIZE, 14); else c.rect(qrX, qrY, QR_SIZE, QR_SIZE);
+            c.fill();
+            const cell = (QR_SIZE - pad * 2) / n;
+            c.fillStyle = "#14100a";
+            for (let r = 0; r < n; r += 1) {
+              for (let col = 0; col < n; col += 1) {
+                if (code.isDark(r, col)) c.fillRect(qrX + pad + col * cell, qrY + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+              }
+            }
+          } catch (error) {
+            console.warn("QR render skipped", error);
+          }
+        }
+
+        const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
+        return { blob, url: out.toDataURL("image/jpeg", 0.92) };
+      }
+
+      function setShareBusy(busy) {
+        shareLoading.hidden = !busy;
+        shareImg.style.visibility = busy ? "hidden" : "visible";
+        shareSave.disabled = busy;
+        shareSend.disabled = busy;
+      }
+
+      function cardFile() {
+        return new File([ritual.card.blob], `流星的答案-${dateStamp()}.jpg`, { type: "image/jpeg" });
+      }
+
+      function canShareFiles() {
+        try {
+          return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(["x"])], "x.jpg", { type: "image/jpeg" })] }));
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function openShare() {
+        if (!ritual.answer) return;
+        shareEl.hidden = false;
+        setShareBusy(true);
+        // in WeChat-like browsers the image itself is the save/share surface
+        shareSave.hidden = IN_APP;
+        shareSend.hidden = IN_APP || !navigator.share;
+        shareTip.textContent = IN_APP
+          ? (IS_WECHAT ? "长按图片保存或发送；也可以点右上角 ··· 把网页发给朋友" : "长按图片保存，再去 App 里发布")
+          : "长按图片也能保存";
+        shareClose.focus({ preventScroll: true });
+        try {
+          if (!ritual.card) ritual.card = await renderCard(ritual.answer);
+          shareImg.src = ritual.card.url;
+          await shareImg.decode().catch(() => {});
+        } catch (error) {
+          console.error(error);
+          shareTip.textContent = "卡片生成失败，请截图保存";
+        }
+        setShareBusy(false);
+      }
+
+      function closeShare() {
+        shareEl.hidden = true;
+      }
+
+      function saveCard() {
+        if (!ritual.card) return;
+        const href = URL.createObjectURL(ritual.card.blob);
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = cardFile().name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 4000);
+        toast("图片已保存");
+      }
+
+      async function sendCard() {
+        if (!ritual.card) return;
+        const text = `流星对我说：「${ritual.answer}」你也来许个愿 ${SHARE_URL}`;
+        try {
+          if (canShareFiles()) {
+            await navigator.share({ files: [cardFile()], title: "流星的答案", text });
+          } else {
+            await navigator.share({ title: "向流星许个愿", text, url: SHARE_URL });
+          }
+        } catch (error) {
+          if (error && error.name !== "AbortError") toast("这个浏览器不支持直接分享，请先保存图片");
+        }
+      }
+
+      async function copyLink() {
+        try {
+          await navigator.clipboard.writeText(SHARE_URL);
+        } catch (error) {
+          const area = document.createElement("textarea");
+          area.value = SHARE_URL;
+          area.style.cssText = "position:fixed;opacity:0;";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        }
+        toast("链接已复制");
+      }
+
+      // the share panel lives on <body> so it stacks above the title-sparkle overlay canvas
+      document.body.appendChild(shareEl);
+      keepButton.addEventListener("click", openShare);
+      shareClose.addEventListener("click", closeShare);
+      shareSave.addEventListener("click", saveCard);
+      shareSend.addEventListener("click", sendCard);
+      shareCopy.addEventListener("click", copyLink);
+      shareEl.addEventListener("click", event => { if (event.target === shareEl) closeShare(); });
+
+      // the small spark that carries the answer from the meteor's end down to the words
+      function drawMessenger(time) {
+        const m = ritual.messenger;
+        if (!m) return;
+        const u = (time - m.start) / m.duration;
+        if (u < 0) return;
+        if (u > 1.35) { ritual.messenger = null; return; }
+        const k = clamp(u, 0, 1);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const sag = Math.min(scene.width, scene.height) * 0.06;
+        const point = t => ({
+          x: mix(m.fromX, m.toX, t) - Math.sin(t * Math.PI) * sag,
+          y: mix(m.fromY, m.toY, t)
+        });
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        if (u <= 1) {
+          for (let i = 1; i <= 14; i += 1) {
+            const t = Math.max(0, e - i * 0.022);
+            const p = point(t);
+            const size = 1.6 * (1 - i / 15) + 0.5;
+            ctx.globalAlpha = 0.6 * (1 - i / 15);
+            ctx.fillStyle = PALETTE_CSS[i % 3 ? 1 : 0];
+            ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+          }
+          const head = point(e);
+          const glow = 16;
+          ctx.globalAlpha = 0.75;
+          ctx.drawImage(GLOW_SPRITES[1], head.x - glow, head.y - glow, glow * 2, glow * 2);
+          const star = 18 + Math.sin(time * 0.02) * 3;
+          ctx.globalAlpha = 1;
+          ctx.drawImage(STAR_SPRITES[0], head.x - star / 2, head.y - star / 2, star, star);
+        } else {
+          // landing flash that fades as the letters appear
+          const fade = 1 - (u - 1) / 0.35;
+          const radius = 40 + (u - 1) * 160;
+          ctx.globalAlpha = 0.35 * fade;
+          ctx.drawImage(GLOW_SPRITES[1], m.toX - radius * 1.6, m.toY - radius * 0.5, radius * 3.2, radius);
+        }
+        ctx.restore();
       }
 
       function draw(time) {
@@ -1923,8 +3063,13 @@
         updateProjectionCache();
         scene.houseLight += (scene.targetHouseLight - scene.houseLight) * Math.min(1, delta * 0.0025);
         scene.rotationBoost += (0 - scene.rotationBoost) * Math.min(1, delta * 0.00085);
+        const holding = ritual.phase === "holding";
+        // once the tree has grown, the button ripples and floats to invite a tap
+        const inviting = scene.introDone && !holding && !wishButton.disabled;
+        if (inviting !== wishButton.classList.contains("is-inviting")) wishButton.classList.toggle("is-inviting", inviting);
+        ritual.charge += ((holding ? 1 : 0) - ritual.charge) * Math.min(1, delta * (holding ? 0.0007 : 0.004));
         if (!scene.pointerDown && !reduceMotion) {
-          scene.targetRotation += delta * CONFIG.rotSpeed * (1 + scene.rotationBoost * 3.8);
+          scene.targetRotation += delta * CONFIG.rotSpeed * (1 + scene.rotationBoost * 3.8) * (1 - 0.75 * ritual.charge);
         }
 
         const wish = wishAmount(time);
@@ -1938,6 +3083,8 @@
         }
         const starAge = time - scene.starBurstAt;
         scene.starPower = starAge < 0 ? 0 : starAge < 140 ? starAge / 140 : Math.exp(-(starAge - 140) / 430);
+        // while a wish is held, the top star slowly gathers light
+        scene.starPower = Math.max(scene.starPower, ritual.charge * (0.5 + Math.sin(time * 0.0035) * 0.08));
 
         drawBackdrop(time);
         drawAmbientMeteors(time, wish);
@@ -1948,6 +3095,7 @@
         drawTopStar(time, wish);
         drawBokeh(true, time);
         for (const meteor of scene.meteors) drawMeteor(meteor, time);
+        drawMessenger(time);
         drawSnow(time, snow);
         drawBloom();
         drawNoise(time);
@@ -1980,14 +3128,18 @@
 
       function finishPointer(event) {
         if (!scene.pointerDown || event.pointerId !== scene.pointerId) return;
-        if (!scene.pointerMoved) triggerWish();
+        if (!scene.pointerMoved) onWishPress();
         scene.pointerDown = false;
         scene.pointerId = null;
       }
 
       canvas.addEventListener("pointerup", finishPointer);
       canvas.addEventListener("pointercancel", finishPointer);
-      wishButton.addEventListener("click", triggerWish);
+      wishButton.addEventListener("click", onWishPress);
+      window.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        if (!shareEl.hidden) closeShare(); else cancelHolding();
+      });
       window.addEventListener("resize", resize, { passive: true });
       window.addEventListener("orientationchange", () => setTimeout(resize, 160), { passive: true });
 
